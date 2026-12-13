@@ -3,34 +3,103 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
-import java.util.Arrays;
 
 public class VectorIO {
-    public static void main(String[] args) throws IOException {
-        // 1. Open the file
-        try (FileChannel channel = FileChannel.open(Path.of("data/sift/sift_base.fvecs"))) {
 
-            // 2. Create a 516-byte box (4 bytes for dimension + 128*4 bytes for floats)
-            //    and set byte order to LITTLE_ENDIAN so Java reads numbers properly
-            ByteBuffer box = ByteBuffer.allocate(516).order(ByteOrder.LITTLE_ENDIAN);
+    public record FloatVectors(int dim, int count, float[] data) {}
+    public record IntVectors(int dim, int count, int[] data) {}
 
-            // 3. Pull the first 516 bytes from the file into the box
-            channel.read(box);
+    private static int readAndValidateDim(FileChannel channel, String path) throws IOException {
+        ByteBuffer header = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);
+        while (header.hasRemaining()) {
+            if (channel.read(header) < 0) {
+                throw new IOException("Empty or truncated header in file: " + path);
+            }
+        }
+        header.flip();
+        int dim = header.getInt();
 
-            // 4. Flip the box from "filling mode" to "reading mode"
-            box.flip();
+        if (dim <= 0 || dim > 4096) {
+            throw new IOException("Suspicious dimension " + dim + " in " + path + " (wrong byte order?)");
+        }
+        return dim;
+    }
 
-            // 5. Read the first 4 bytes (the dimension = 128)
-            int dim = box.getInt();
-            System.out.println("Dimension: " + dim);
+    public static FloatVectors readFvecs(String path, int maxVectors) throws IOException {
+        try (FileChannel channel = FileChannel.open(Path.of(path))) {
+            int dim = readAndValidateDim(channel, path);
 
-            // 6. Read the next 128 floats into a Java array
-            float[] firstVector = new float[dim];
-            for (int i = 0; i < dim; i++) {
-                firstVector[i] = box.getFloat();
+            long recordSize = 4L + dim * 4L;
+            if (channel.size() % recordSize != 0) {
+                throw new IOException("File size is not a multiple of record size: " + path);
             }
 
-            System.out.println("First 10 numbers: " + Arrays.toString(Arrays.copyOf(firstVector, 10)));
+            int totalRecords = (int) (channel.size() / recordSize);
+            int n = Math.min(maxVectors, totalRecords);
+
+            float[] data = new float[n * dim];
+            ByteBuffer box = ByteBuffer.allocate((int) recordSize).order(ByteOrder.LITTLE_ENDIAN);
+
+            channel.position(0);
+            for (int r = 0; r < n; r++) {
+                box.clear();
+                while (box.hasRemaining()) {
+                    if (channel.read(box) < 0) {
+                        throw new IOException("Unexpected EOF at record " + r + " in " + path);
+                    }
+                }
+                box.flip();
+
+                int d = box.getInt();
+                if (d != dim) {
+                    throw new IOException("Corrupted/misaligned record " + r + ": expected dim " + dim + ", got " + d);
+                }
+
+                int offset = r * dim;
+                for (int j = 0; j < dim; j++) {
+                    data[offset + j] = box.getFloat();
+                }
+            }
+            return new FloatVectors(dim, n, data);
+        }
+    }
+
+    public static IntVectors readIvecs(String path, int maxVectors) throws IOException {
+        try (FileChannel channel = FileChannel.open(Path.of(path))) {
+            int dim = readAndValidateDim(channel, path);
+
+            long recordSize = 4L + dim * 4L;
+            if (channel.size() % recordSize != 0) {
+                throw new IOException("File size is not a multiple of record size: " + path);
+            }
+
+            int totalRecords = (int) (channel.size() / recordSize);
+            int n = Math.min(maxVectors, totalRecords);
+
+            int[] data = new int[n * dim];
+            ByteBuffer box = ByteBuffer.allocate((int) recordSize).order(ByteOrder.LITTLE_ENDIAN);
+
+            channel.position(0);
+            for (int r = 0; r < n; r++) {
+                box.clear();
+                while (box.hasRemaining()) {
+                    if (channel.read(box) < 0) {
+                        throw new IOException("Unexpected EOF at record " + r + " in " + path);
+                    }
+                }
+                box.flip();
+
+                int d = box.getInt();
+                if (d != dim) {
+                    throw new IOException("Corrupted/misaligned record " + r + ": expected dim " + dim + ", got " + d);
+                }
+
+                int offset = r * dim;
+                for (int j = 0; j < dim; j++) {
+                    data[offset + j] = box.getInt();
+                }
+            }
+            return new IntVectors(dim, n, data);
         }
     }
 }
