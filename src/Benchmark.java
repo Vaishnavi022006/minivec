@@ -79,11 +79,16 @@ public class Benchmark {
 
         System.out.println("Training KMeans (nlist=256)...");
         KMeans.Model model = KMeans.train(base.data(), base.count(), base.dim(), 256, 50_000, 15, 42L);
-        IVFFlatIndex ivf = new IVFFlatIndex(model, base.data(), base.count(), 1);
 
-        for (int nprobe : new int[]{1, 4, 8, 16, 32}) {
-            ivf.setNprobe(nprobe);
-            run("ivf-flat", "nprobe=" + nprobe, ivf, 200, 1000, base, queries, gt, 10);
+        IVFSQ8Index sq8 = new IVFSQ8Index(model, base.data(), base.count(), 8);
+        double floatMb = (base.data().length * 4.0) / (1024 * 1024);
+        double sq8Mb = sq8.vectorPayloadBytes() / (1024.0 * 1024.0);
+        System.out.printf(Locale.US, "Vector Payload Memory -> Float32: %.1f MB | SQ8: %.1f MB (%.2fx compression)%n",
+                floatMb, sq8Mb, floatMb / sq8Mb);
+
+        for (int nprobe : new int[]{4, 8, 16, 32}) {
+            sq8.setNprobe(nprobe);
+            run("ivf-sq8", "nprobe=" + nprobe, sq8, 200, 1000, base, queries, gt, 10);
         }
     }
 }

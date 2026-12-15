@@ -36,5 +36,4 @@ An in-memory vector similarity search engine built from scratch in **Java 24** w
 javac -d out src/*.java
 java -Xmx3g -cp out Benchmark
 ## Recall vs. Latency Trade-Off Curve
-![MiniVec SIFT1M Benchmark](benchmark.png)
-
+```

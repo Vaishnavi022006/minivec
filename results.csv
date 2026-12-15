@@ -7,3 +7,7 @@ ivf-flat,nprobe=4,0.8186,0.85,1.30
 ivf-flat,nprobe=8,0.9305,1.69,2.34
 ivf-flat,nprobe=16,0.9825,3.38,4.54
 ivf-flat,nprobe=32,0.9979,6.75,26.54
+ivf-sq8,nprobe=4,0.7753,1.30,2.41
+ivf-sq8,nprobe=8,0.8820,2.56,3.68
+ivf-sq8,nprobe=16,0.9308,4.94,6.37
+ivf-sq8,nprobe=32,0.9447,9.95,36.01
