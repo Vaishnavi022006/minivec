@@ -1,9 +1,8 @@
 import java.util.Comparator;
 import java.util.PriorityQueue;
 
-public class FlatIndex {
+public class FlatIndex implements VectorIndex {
 
-    // Stores one match: the vector's ID (0 to 999,999) and its squared distance to the query
     public record SearchResult(int id, float dist) {}
 
     private final int dim;
@@ -16,7 +15,6 @@ public class FlatIndex {
         this.baseData = baseData;
     }
 
-    // Computes squared L2 distance between vector 'a' (at aOffset) and vector 'b' (at bOffset)
     public static float l2Squared(float[] a, int aOffset, float[] b, int bOffset, int dim) {
         float sum = 0f;
         for (int j = 0; j < dim; j++) {
@@ -26,9 +24,8 @@ public class FlatIndex {
         return sum;
     }
 
-    // Scans all vectors and keeps the top-k closest using a Max-Heap
+    @Override
     public SearchResult[] search(float[] query, int qOffset, int k) {
-        // Reversed comparator puts the LARGEST distance at the top of the heap
         PriorityQueue<SearchResult> maxHeap = new PriorityQueue<>(
                 k + 1,
                 Comparator.comparingDouble(SearchResult::dist).reversed()
@@ -36,7 +33,6 @@ public class FlatIndex {
 
         for (int i = 0; i < count; i++) {
             float d = l2Squared(query, qOffset, baseData, i * dim, dim);
-
             if (maxHeap.size() < k) {
                 maxHeap.offer(new SearchResult(i, d));
             } else if (d < maxHeap.peek().dist()) {
@@ -45,7 +41,6 @@ public class FlatIndex {
             }
         }
 
-        // Empty the max-heap from back to front so results[0] is the closest match
         SearchResult[] results = new SearchResult[maxHeap.size()];
         for (int idx = results.length - 1; idx >= 0; idx--) {
             results[idx] = maxHeap.poll();
