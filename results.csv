@@ -2,3 +2,8 @@ index,param,recall,p50_ms,p95_ms
 flat,-,1.0000,46.02,196.20
 flat,-,1.0000,44.41,47.04
 flat,-,1.0000,43.83,46.73
+ivf-flat,nprobe=1,0.4614,0.23,0.42
+ivf-flat,nprobe=4,0.8186,0.85,1.30
+ivf-flat,nprobe=8,0.9305,1.69,2.34
+ivf-flat,nprobe=16,0.9825,3.38,4.54
+ivf-flat,nprobe=32,0.9979,6.75,26.54

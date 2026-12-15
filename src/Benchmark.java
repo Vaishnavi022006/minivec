@@ -55,7 +55,7 @@ public class Benchmark {
 
         // 4. Console summary
         System.out.printf(Locale.US,
-                "%-10s | param=%-6s | recall@%d=%.4f | p50=%6.2f ms | p95=%6.2f ms%n",
+                "%-10s | param=%-10s | recall@%d=%.4f | p50=%6.2f ms | p95=%6.2f ms%n",
                 name, param, k, avgRecall, p50Ms, p95Ms);
 
         // 5. Append to results.csv (write header if file doesn't exist yet)
@@ -77,7 +77,13 @@ public class Benchmark {
         VectorIO.FloatVectors queries = VectorIO.readFvecs("data/sift/sift_query.fvecs", Integer.MAX_VALUE);
         VectorIO.IntVectors gt = VectorIO.readIvecs("data/sift/sift_groundtruth.ivecs", Integer.MAX_VALUE);
 
-        FlatIndex flat = new FlatIndex(base.dim(), base.count(), base.data());
-        run("flat", "-", flat, 20, 200, base, queries, gt, 10);
+        System.out.println("Training KMeans (nlist=256)...");
+        KMeans.Model model = KMeans.train(base.data(), base.count(), base.dim(), 256, 50_000, 15, 42L);
+        IVFFlatIndex ivf = new IVFFlatIndex(model, base.data(), base.count(), 1);
+
+        for (int nprobe : new int[]{1, 4, 8, 16, 32}) {
+            ivf.setNprobe(nprobe);
+            run("ivf-flat", "nprobe=" + nprobe, ivf, 200, 1000, base, queries, gt, 10);
+        }
     }
 }
