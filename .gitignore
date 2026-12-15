@@ -3,3 +3,4 @@ data/
 *.fvecs
 *.ivecs
 .vscode/
+*.class
