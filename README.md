@@ -1,4 +1,4 @@
-﻿# MiniVec — Pure-Java Vector Similarity Search Engine
+﻿# MiniVec - Pure-Java Vector Similarity Search Engine
 
 An in-memory vector similarity search engine built from scratch in **Java 24** with zero external ML/vector libraries, benchmarked on **SIFT1M** (1,000,000 128-D float vectors).
 
